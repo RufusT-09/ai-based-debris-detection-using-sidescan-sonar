@@ -6,17 +6,21 @@ import {
   FileText,
   Info,
   Settings,
-  Waves,
-  Sparkles,
+  Radar,
+  FolderOpen,
+  Map as MapIcon,
 } from 'lucide-react';
 
-export type NavTab = 'dashboard' | 'analysis' | 'history' | 'reports' | 'about';
+export type NavTab = 'dashboard' | 'analysis' | 'bulk' | 'map' | 'history' | 'reports' | 'about';
 
 interface SidebarProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   onOpenSettings: () => void;
   historyCount: number;
+  geoTaggedCount?: number;
+  bulkQueueCount?: number;
+  isBulkRunning?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -24,54 +28,76 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   onOpenSettings,
   historyCount,
+  geoTaggedCount = 0,
+  bulkQueueCount = 0,
+  isBulkRunning = false,
 }) => {
   const navItems = [
     {
       id: 'dashboard' as NavTab,
       label: 'Dashboard',
       icon: LayoutDashboard,
-      badge: null,
+      count: null as string | null,
+      tone: 'emerald' as const,
     },
     {
       id: 'analysis' as NavTab,
       label: 'Sonar Image Analysis',
       icon: Scan,
-      badge: 'Active',
+      count: null,
+      tone: 'emerald' as const,
+    },
+    {
+      id: 'bulk' as NavTab,
+      label: 'Bulk Folder Analysis',
+      icon: FolderOpen,
+      count: isBulkRunning ? 'Active' : bulkQueueCount > 0 ? `${bulkQueueCount}` : null,
+      tone: 'red' as const,
+    },
+    {
+      id: 'map' as NavTab,
+      label: 'Map',
+      icon: MapIcon,
+      count: geoTaggedCount > 0 ? `${geoTaggedCount}` : null,
+      tone: 'emerald' as const,
     },
     {
       id: 'history' as NavTab,
       label: 'Detection History',
       icon: History,
-      badge: historyCount > 0 ? `${historyCount}` : null,
+      count: historyCount > 0 ? `${historyCount}` : null,
+      tone: 'emerald' as const,
     },
     {
       id: 'reports' as NavTab,
       label: 'Reports',
       icon: FileText,
-      badge: null,
+      count: null,
+      tone: 'emerald' as const,
     },
     {
       id: 'about' as NavTab,
       label: 'About the Project',
       icon: Info,
-      badge: null,
+      count: null,
+      tone: 'emerald' as const,
     },
   ];
 
   return (
-    <aside className="w-64 bg-slate-950 border-r border-slate-800/80 flex flex-col justify-between shrink-0 select-none">
+    <aside className="w-64 bg-[#070908] border-r border-neutral-800/90 flex flex-col justify-between shrink-0 select-none">
       <div>
         {/* Brand Lockup */}
-        <div className="p-5 border-b border-slate-800/80 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-cyan-950 border border-cyan-800/80 flex items-center justify-center text-cyan-400 shadow-md shadow-cyan-950/60">
-            <Waves className="w-5 h-5" />
+        <div className="p-5 border-b border-neutral-800/80 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 via-black to-red-600/25 border border-emerald-500/35 flex items-center justify-center text-emerald-400 shadow-lg shadow-black/70">
+            <Radar className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-base font-extrabold tracking-tight text-white flex items-center gap-1.5">
+            <div className="text-base font-extrabold tracking-tight text-white">
               <span>SONAR</span>
-              <span className="text-cyan-400">AI</span>
+              <span className="text-red-500 ml-1">AI</span>
             </div>
-            <div className="text-[11px] text-slate-400 font-mono tracking-tight">
+            <div className="text-[11px] text-neutral-400 font-mono tracking-tight">
               Marine Debris Detection
             </div>
           </div>
@@ -79,38 +105,51 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Navigation list */}
         <nav className="p-3 space-y-1">
-          <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-slate-500 font-semibold">
+          <div className="px-3 py-2 text-[11px] font-medium text-neutral-500">
             Inspection Workflows
           </div>
 
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
+            const isRedActive = isActive && item.tone === 'red';
 
             return (
               <button
                 key={item.id}
                 onClick={() => onSelectTab(item.id)}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                  isActive
-                    ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20 font-bold'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all border ${
+                  isRedActive
+                    ? 'bg-gradient-to-r from-red-600/25 to-red-950/30 text-red-300 border-red-500/50 shadow-lg shadow-red-950/40'
+                    : isActive
+                    ? 'bg-gradient-to-r from-emerald-600/25 to-emerald-950/30 text-emerald-300 border-emerald-500/50 shadow-lg shadow-emerald-950/40'
+                    : 'border-transparent text-neutral-400 hover:text-white hover:bg-neutral-900/70'
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-slate-950' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
+                <div className="flex items-center gap-3 min-w-0">
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      isRedActive
+                        ? 'text-red-400'
+                        : isActive
+                        ? 'text-emerald-400'
+                        : 'text-neutral-500'
+                    }`}
+                  />
+                  <span className="truncate whitespace-nowrap">{item.label}</span>
                 </div>
 
-                {item.badge && (
+                {item.count && (
                   <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
-                      isActive
-                        ? 'bg-slate-950/20 text-slate-950 font-bold'
-                        : 'bg-slate-800 text-slate-300'
+                    className={`text-[11px] font-mono tabular-nums shrink-0 ${
+                      isRedActive
+                        ? 'text-red-300 font-bold'
+                        : isActive
+                        ? 'text-emerald-300 font-bold'
+                        : 'text-neutral-500'
                     }`}
                   >
-                    {item.badge}
+                    {item.count}
                   </span>
                 )}
               </button>
@@ -119,23 +158,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      {/* Footer Settings & Acoustic Telemetry Indicator */}
-      <div className="p-3 border-t border-slate-800/80 space-y-2">
+      {/* Footer Settings & Legend Summary */}
+      <div className="p-3 border-t border-neutral-800/80 space-y-2.5">
         <button
           onClick={onOpenSettings}
-          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
+          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-neutral-400 hover:text-white hover:bg-neutral-900/80 border border-transparent hover:border-neutral-800 transition-colors"
         >
-          <Settings className="w-4 h-4 text-slate-400" />
+          <Settings className="w-4 h-4 text-neutral-400" />
           <span>System Settings</span>
         </button>
 
-        <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800/60 text-[11px] text-slate-400 space-y-1">
-          <div className="flex items-center justify-between font-mono text-[10px]">
-            <span className="text-slate-400">VISION ENGINE</span>
-            <span className="text-cyan-400 font-bold">READY</span>
-          </div>
-          <div className="text-slate-400 leading-tight">
-            Gemini Multimodal SSS Acoustic Classifier
+        <div className="p-3.5 rounded-xl bg-gradient-to-br from-emerald-950/35 via-neutral-950 to-red-950/25 border border-neutral-800/90 text-[11px] space-y-2">
+          <div className="text-neutral-300 font-semibold">Signal Color Key</div>
+          <div className="flex items-center justify-between text-neutral-400">
+            <span className="text-red-400 font-medium">Red: Man-Made</span>
+            <span aria-hidden="true" className="text-neutral-700">·</span>
+            <span className="text-emerald-400 font-medium">Green: Natural</span>
           </div>
         </div>
       </div>

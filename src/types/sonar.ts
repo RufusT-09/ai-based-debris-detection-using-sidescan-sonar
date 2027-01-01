@@ -22,9 +22,36 @@ export interface SonarDetection {
   human_review_notes?: string;
 }
 
+export type GeoSource = 'manual' | 'csv' | 'exif' | 'batch-default';
+
+export type CoordinateFormat = 'dd' | 'dms';
+
+export interface GeoLocation {
+  latitude: number; // -90 to 90
+  longitude: number; // -180 to 180
+  altitudeM?: number;
+  depthM?: number;
+  recordedAt?: string; // ISO 8601
+  source: GeoSource;
+}
+
+/**
+ * Geographic bounds covered by a sonar image in decimal degrees.
+ * Used ONLY for approximate north-up linear interpolation of detection boxes.
+ */
+export interface GeoExtent {
+  north: number;
+  south: number;
+  east: number;
+  west: number;
+}
+
 export interface SonarAnalysisResult {
   id: string;
   image_name: string;
+  relative_path?: string;
+  batch_id?: string;
+  batch_name?: string;
   timestamp: string;
   image_data_url: string;
   dimensions: { width: number; height: number };
@@ -38,6 +65,29 @@ export interface SonarAnalysisResult {
   limitations: string[];
   model_used: string;
   processing_time_ms?: number;
+  geo?: GeoLocation;
+  geoExtent?: GeoExtent;
+}
+
+export type BulkQueueItemStatus = 'queued' | 'analyzing' | 'completed' | 'error';
+
+export interface BulkQueueItem {
+  id: string;
+  fileName: string;
+  relativePath: string;
+  sizeBytes: number;
+  mimeType: string;
+  file?: File;
+  sampleSrc?: string;
+  previewUrl?: string;
+  width: number;
+  height: number;
+  status: BulkQueueItemStatus;
+  error?: string;
+  result?: SonarAnalysisResult;
+  peakManMadeConfidence: number;
+  orderIndex: number;
+  geo?: GeoLocation;
 }
 
 export interface SonarSettings {
@@ -48,6 +98,7 @@ export interface SonarSettings {
   colorPalette: 'default' | 'grayscale' | 'cyan' | 'inverted';
   showBoundingBoxes: boolean;
   theme: 'dark' | 'light';
+  coordinateFormat?: CoordinateFormat; // default 'dd' (decimal degrees)
 }
 
 export interface SampleSonarItem {
